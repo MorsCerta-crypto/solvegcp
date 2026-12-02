@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solvegcp"
+dynamic = ["version"]
+description = "Answer.AI-style async-first, read-only, privacy-safe GCP inspection helper for multi-SaaS platforms."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{name = "Konrad", email = "62557233+MorsCerta-crypto@users.noreply.github.com"}]
+classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only"]
+dependencies = [
+    "fastcore>=1.7",
+    "httpx>=0.27",
+    "google-auth>=2.29",
+]
+
+[project.optional-dependencies]
+dev = ["fastship", "pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21", "fastaistyle", "pyskills"]
+
+[project.urls]
+Homepage = "https://github.com/MorsCerta-crypto/solvegcp"
+Documentation = "https://MorsCerta-crypto.github.io/solvegcp/"
+Repository = "https://github.com/MorsCerta-crypto/solvegcp"
+Issues = "https://github.com/MorsCerta-crypto/solvegcp/issues"
+
+[project.scripts]
+solvegcp = "solvegcp.cli:main"
+
+[project.entry-points.pyskills]
+solvegcp = "solvegcp.skill"
+
+[project.entry-points.fastship]
+solvegcp = "solvegcp._modidx:d"
+
+[tool.setuptools.dynamic]
+version = { attr = "solvegcp.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["solvegcp*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.chkstyle]
+skip_paths = [".venv", "build", "dist", "_docs"]
