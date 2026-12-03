@@ -48,3 +48,7 @@ testpaths = ["tests"]
 
 [tool.chkstyle]
 skip_paths = [".venv", "build", "dist", "_docs"]
+
+[tool.fastship]
+branch = "main"
+release = "tag"
