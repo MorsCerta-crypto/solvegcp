@@ -36,3 +36,14 @@ async def test_scope_switches_product_cleanly(gcp):
     assert [s.name for s in b_svcs] == ['billing-api']
     assert [s.name for s in c_svcs] == ['crm-worker']
     await gcp.aclose()
+
+def test_auth_refreshes_with_httpx_and_picks_up_quota_project(monkeypatch):
+    from solvegcp._auth import GcpAuth, _HttpxRequest
+    class _FakeCreds:
+        valid, token, quota_project_id, req = False, None, 'ease-artifacts', None
+        def refresh(self, request): self.req, self.token, self.valid = request, 'refreshed-tok', True
+    fake = _FakeCreds()
+    monkeypatch.setattr('google.auth.default', lambda scopes=None: (fake, None))
+    hdrs = GcpAuth().headers()
+    assert isinstance(fake.req, _HttpxRequest)
+    assert hdrs['Authorization'] == 'Bearer refreshed-tok' and hdrs['x-goog-user-project'] == 'ease-artifacts'
