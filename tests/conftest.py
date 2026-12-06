@@ -142,9 +142,16 @@ def mock_gcp():
             dict(name='projects/1/locations/global/workloadIdentityPools/gh/providers/gha', state='ACTIVE',
                 oidc=dict(issuerUri='https://token.actions.githubusercontent.com'), attributeCondition="assertion.repository_owner == 'demo'")]))
         _get('https://cloudbilling.googleapis.com/v1/billingAccounts', dict(billingAccounts=[
-            dict(name='billingAccounts/000000-000000-000000', displayName='Demo Billing', open=True, currencyCode='EUR')]))
+            dict(name='billingAccounts/01A2B3-C4D5E6-F78901', displayName='Demo Billing', open=True, currencyCode='EUR')]))
         _get('https://cloudbilling.googleapis.com/v1/projects/plat-prod/billingInfo',
-            dict(projectId='plat-prod', billingEnabled=True, billingAccountName='billingAccounts/000000-000000-000000'))
+            dict(projectId='plat-prod', billingEnabled=True, billingAccountName='billingAccounts/01A2B3-C4D5E6-F78901'))
+        _get('https://billingbudgets.googleapis.com/v1/billingAccounts/01A2B3-C4D5E6-F78901/budgets', dict(budgets=[
+            dict(displayName='Demo 50 EUR', amount=dict(specifiedAmount=dict(currencyCode='EUR', units='50')),
+                budgetFilter=dict(calendarPeriod='MONTH'), thresholdRules=[dict(thresholdPercent=0.5, spendBasis='CURRENT_SPEND')],
+                notificationsRule=dict(pubsubTopic='projects/plat-prod/topics/billing-alerts'))]))
+        _get('https://cloudquotas.googleapis.com/v1/projects/plat-prod/locations/global/quotaPreferences', dict(quotaPreferences=[
+            dict(service='aiplatform.googleapis.com', quotaId='OnlinePredictionRequestsPerMinute',
+                quotaConfig=dict(preferredValue='60', grantedValue='60'), dimensions=dict(region='europe-west3'))]))
         _get('https://secretmanager.googleapis.com/v1/projects/plat-prod/secrets', dict(secrets=[
             dict(name='projects/plat-prod/secrets/billing-dsn', labels=dict(product='billing'),
                 replication=dict(userManaged=dict(replicas=[dict(location='europe-west3', customerManagedEncryption=dict(kmsKeyName='k/1'))])))]))

@@ -11,7 +11,7 @@ Inspect shared GCP projects split by labels/namespaces without mutation risk or 
 
 ### Groups and helpers
 
-- `gcp.projects`: `projects()`, `products()`, `enabled_services()`, `billing_accounts()`, `project_billing()`
+- `gcp.projects`: `projects()`, `products()`, `enabled_services()`, `billing_accounts()`, `project_billing()`, `budgets()`, `quotas()`
 - `gcp.artifacts`: `artifact_repos()`, `artifact_packages(project, repo)`, `artifact_versions(project, repo, pkg)`
 - `gcp.iam`: `service_accounts()`, `sa_policy(project, email)`, `wif_pools()`, `wif_providers(project, pool)`
 - `gcp.resources`: `resources()`, `assets()`, `services()`, `clusters()`, `databases()`, `buckets()`, `topics()`, `secrets()` (metadata only)
@@ -23,13 +23,13 @@ Inspect shared GCP projects split by labels/namespaces without mutation risk or 
 - `gcp.availability`: `availability_audit()`, `ha_findings()`, `health()`, `investigate(product)`
 """
 
-from . import (GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, resources, assets,
+from . import (GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, budgets, quotas, resources, assets,
     services, clusters, databases, buckets, topics, secrets, artifact_repos, artifact_packages, artifact_versions, service_accounts,
     sa_policy, wif_pools, wif_providers, logs, errors, audit_logs, http_logs, log_summary, metrics, metric_presets, slos, uptime,
     alerts, traces, trace, slow_traces, error_traces, traffic, backends, url_maps, armor_policies, ingress, privacy_audit,
     eu_residency, public_exposure, encryption_audit, audit_logs_check, vpc_sc, availability_audit, ha_findings, health, investigate, redact)
 
-__all__ = ['GcpApi', 'init', 'client', 'projects', 'products', 'enabled_services', 'billing_accounts', 'project_billing',
+__all__ = ['GcpApi', 'init', 'client', 'projects', 'products', 'enabled_services', 'billing_accounts', 'project_billing', 'budgets', 'quotas',
     'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics', 'secrets', 'artifact_repos',
     'artifact_packages', 'artifact_versions', 'service_accounts', 'sa_policy', 'wif_pools', 'wif_providers', 'logs', 'errors',
     'audit_logs', 'http_logs', 'log_summary', 'metrics', 'metric_presets', 'slos', 'uptime', 'alerts', 'traces', 'trace',
@@ -43,7 +43,7 @@ __docs__ = {'Core': ['solvegcp.client', 'solvegcp.models', 'solvegcp.redact'],
 
 try:
     from pyskills import allow
-    allow(GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, resources, assets,
+    allow(GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, budgets, quotas, resources, assets,
         services, clusters, databases, buckets, topics, secrets, artifact_repos, artifact_packages, artifact_versions,
         service_accounts, sa_policy, wif_pools, wif_providers, logs, errors, audit_logs, http_logs, log_summary, metrics,
         metric_presets, slos, uptime, alerts, traces, trace, slow_traces, error_traces, traffic, backends, url_maps,

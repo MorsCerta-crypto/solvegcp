@@ -19,7 +19,7 @@ __all__ = [
     'GcpApi', 'GcpError', 'ReadOnlyViolation', 'Redactor', 'redact', 'EU_REGIONS', 'init', 'client',
     'projects', 'project', 'products', 'enabled_services',
     'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics', 'secrets',
-    'billing_accounts', 'project_billing', 'artifact_repos', 'artifact_packages', 'artifact_versions',
+    'billing_accounts', 'project_billing', 'budgets', 'quotas', 'artifact_repos', 'artifact_packages', 'artifact_versions',
     'service_accounts', 'sa_policy', 'wif_pools', 'wif_providers',
     'logs', 'errors', 'audit_logs', 'http_logs', 'log_summary',
     'metrics', 'metric_presets', 'slos', 'uptime', 'alerts',
@@ -111,6 +111,8 @@ investigate = _top(_availability.investigate, 'investigate')
 
 billing_accounts = _top(_projects.billing_accounts, 'billing_accounts')
 project_billing = _top(_projects.project_billing, 'project_billing')
+budgets = _top(_projects.billing_budgets, 'budgets')
+quotas = _top(_projects.quota_preferences, 'quotas')
 secrets = _top(_resources.secret_metadata, 'secrets')
 
 artifact_repos = _top(_artifacts.repositories, 'artifact_repos')
