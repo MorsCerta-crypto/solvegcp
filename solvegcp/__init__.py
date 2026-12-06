@@ -11,13 +11,16 @@ from .models import (ResultList, Project, ProductSummary, Resource, LogEntry, Ti
 from . import projects as _projects, resources as _resources, logs as _logs
 from . import monitoring as _monitoring, traces as _traces, traffic as _traffic
 from . import privacy as _privacy, availability as _availability
+from . import artifacts as _artifacts, iam as _iam
 
-__version__ = '0.1.0'
+__version__ = '0.1.1'
 
 __all__ = [
     'GcpApi', 'GcpError', 'ReadOnlyViolation', 'Redactor', 'redact', 'EU_REGIONS', 'init', 'client',
     'projects', 'project', 'products', 'enabled_services',
-    'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics',
+    'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics', 'secrets',
+    'billing_accounts', 'project_billing', 'artifact_repos', 'artifact_packages', 'artifact_versions',
+    'service_accounts', 'sa_policy', 'wif_pools', 'wif_providers',
     'logs', 'errors', 'audit_logs', 'http_logs', 'log_summary',
     'metrics', 'metric_presets', 'slos', 'uptime', 'alerts',
     'traces', 'trace', 'slow_traces', 'error_traces',
@@ -105,3 +108,16 @@ availability_audit = _top(_availability.availability_audit, 'availability_audit'
 ha_findings = _top(_availability.ha_findings, 'ha_findings')
 health = _top(_availability.health, 'health')
 investigate = _top(_availability.investigate, 'investigate')
+
+billing_accounts = _top(_projects.billing_accounts, 'billing_accounts')
+project_billing = _top(_projects.project_billing, 'project_billing')
+secrets = _top(_resources.secret_metadata, 'secrets')
+
+artifact_repos = _top(_artifacts.repositories, 'artifact_repos')
+artifact_packages = _top(_artifacts.packages, 'artifact_packages')
+artifact_versions = _top(_artifacts.versions, 'artifact_versions')
+
+service_accounts = _top(_iam.service_accounts, 'service_accounts')
+sa_policy = _top(_iam.sa_iam_policy, 'sa_policy')
+wif_pools = _top(_iam.wif_pools, 'wif_pools')
+wif_providers = _top(_iam.wif_providers, 'wif_providers')

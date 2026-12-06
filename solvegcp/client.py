@@ -113,6 +113,8 @@ class GcpApi:
         import importlib
         specs = [('projects', 'Discover accessible GCP projects, IAM audit configs, and SaaS products/namespaces.'),  # chkstyle: ignore-node
             ('resources', 'Inspect Cloud Asset Inventory, Cloud Run, GKE, Cloud SQL, GCS, and Pub/Sub.'),
+            ('artifacts', 'Inspect Artifact Registry Python/Docker repositories, packages, and versions.'),
+            ('iam', 'Inspect IAM service accounts, SA IAM policies, and Workload Identity Federation.'),
             ('logs', 'Query Cloud Logging entries, errors, audit logs, and HTTP request logs (auto-redacted).'),
             ('monitoring', 'Inspect metrics, SLOs, error budgets, uptime checks, and alert policies.'),
             ('traces', 'Inspect Cloud Trace latencies, slow/error traces, and span waterfalls.'),

@@ -1,44 +1,52 @@
-"""Read-only, privacy-safe GCP inspection for multi-SaaS platforms: logs, monitoring, traces, traffic, assets, Datenschutz & HA audits.
+"""Read-only, privacy-safe GCP inspection for multi-SaaS platforms: projects, billing, Artifact Registry, IAM/WIF, resources, secrets metadata, logs, monitoring, traces, traffic, Datenschutz and HA audits.
 
-Use `solvegcp` to inspect shared GCP projects where SaaS products are separated by labels/namespaces, without risking mutations or PII leaks. For Datenschutz, PII handling, and incident triage judgement: MUST read `doc(solvegcp.guidance)`.
+Inspect shared GCP projects split by labels/namespaces without mutation risk or PII leaks. Datenschutz, PII handling, incident triage: `doc(solvegcp.guidance)`.
 
 ### Quick start
 
-- Top-level (`solvemail` style): `from solvegcp import *`; `init(projects=['plat-prod'], product='billing')`
-- Client object (`ghapi` style): `gcp = GcpApi(projects=['plat-prod'], product='billing')`
-- Async by default (`await errors()`, `await gcp.logs.errors()`); pass `sync=True` for sync scripts.
-- Strictly read-only (`ReadOnlyViolation` blocks mutating verbs) and PII/secret redaction is ON by default.
+- top-level: `from solvegcp import *`; `init(projects=['plat-prod'], product='billing')`
+- client: `gcp = GcpApi(projects=['plat-prod'], product='billing')`
+- async default (`await errors()`, `await gcp.logs.errors()`); sync scripts: `sync=True`
+- guards: strictly read-only (`ReadOnlyViolation` blocks mutating verbs); redaction ON (`*.gserviceaccount.com` kept as infra IDs; secret payloads never read)
 
-### Core groups & top-level helpers
+### Groups and helpers
 
-- `gcp.projects` / `projects()`, `products()`, `enabled_services()`: discover active projects and SaaS product slices.
-- `gcp.resources` / `resources()`, `assets()`, `services()`, `clusters()`, `databases()`, `buckets()`, `topics()`: Cloud Asset Inventory + Cloud Run, GKE, Cloud SQL, GCS, Pub/Sub.
-- `gcp.logs` / `logs()`, `errors()`, `audit_logs()`, `http_logs()`, `log_summary()`: Cloud Logging scoped by `product`/`namespace`.
-- `gcp.monitoring` / `metrics()`, `metric_presets()`, `slos()`, `uptime()`, `alerts()`: Cloud Monitoring time series, SLOs, uptime, alerts.
-- `gcp.traces` / `traces()`, `slow_traces()`, `error_traces()`, `trace(id)`: Cloud Trace latency breakdown & span waterfalls.
-- `gcp.traffic` / `traffic()`, `backends()`, `url_maps()`, `armor_policies()`, `ingress()`: LB, Cloud Armor, GKE Ingress/Gateway, HTTP 4xx/5xx/p95 summaries.
-- `gcp.privacy` / `privacy_audit()`, `eu_residency()`, `public_exposure()`, `encryption_audit()`, `audit_logs_check()`, `vpc_sc()`: GDPR/Datenschutz checks.
-- `gcp.availability` / `availability_audit()`, `ha_findings()`, `health()`, `investigate(product)`: HA checks, health dashboard, incident bundle.
+- `gcp.projects`: `projects()`, `products()`, `enabled_services()`, `billing_accounts()`, `project_billing()`
+- `gcp.artifacts`: `artifact_repos()`, `artifact_packages(project, repo)`, `artifact_versions(project, repo, pkg)`
+- `gcp.iam`: `service_accounts()`, `sa_policy(project, email)`, `wif_pools()`, `wif_providers(project, pool)`
+- `gcp.resources`: `resources()`, `assets()`, `services()`, `clusters()`, `databases()`, `buckets()`, `topics()`, `secrets()` (metadata only)
+- `gcp.logs`: `logs()`, `errors()`, `audit_logs()`, `http_logs()`, `log_summary()`
+- `gcp.monitoring`: `metrics()`, `metric_presets()`, `slos()`, `uptime()`, `alerts()`
+- `gcp.traces`: `traces()`, `slow_traces()`, `error_traces()`, `trace(id)`
+- `gcp.traffic`: `traffic()`, `backends()`, `url_maps()`, `armor_policies()`, `ingress()`
+- `gcp.privacy`: `privacy_audit()`, `eu_residency()`, `public_exposure()`, `encryption_audit()`, `audit_logs_check()`, `vpc_sc()`
+- `gcp.availability`: `availability_audit()`, `ha_findings()`, `health()`, `investigate(product)`
 """
 
-from . import (GcpApi, init, client, projects, products, resources, assets, services, clusters, databases, buckets, topics, logs, errors,
-    audit_logs, http_logs, log_summary, metrics, metric_presets, slos, uptime, alerts, traces, trace, slow_traces, error_traces, traffic,
-    backends, url_maps, armor_policies, ingress, privacy_audit, eu_residency, public_exposure, encryption_audit, audit_logs_check, vpc_sc,
-    availability_audit, ha_findings, health, investigate, redact)
+from . import (GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, resources, assets,
+    services, clusters, databases, buckets, topics, secrets, artifact_repos, artifact_packages, artifact_versions, service_accounts,
+    sa_policy, wif_pools, wif_providers, logs, errors, audit_logs, http_logs, log_summary, metrics, metric_presets, slos, uptime,
+    alerts, traces, trace, slow_traces, error_traces, traffic, backends, url_maps, armor_policies, ingress, privacy_audit,
+    eu_residency, public_exposure, encryption_audit, audit_logs_check, vpc_sc, availability_audit, ha_findings, health, investigate, redact)
 
-__all__ = ['GcpApi', 'init', 'client', 'projects', 'products', 'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics',
-    'logs', 'errors', 'audit_logs', 'http_logs', 'log_summary', 'metrics', 'metric_presets', 'slos', 'uptime', 'alerts', 'traces', 'trace',
+__all__ = ['GcpApi', 'init', 'client', 'projects', 'products', 'enabled_services', 'billing_accounts', 'project_billing',
+    'resources', 'assets', 'services', 'clusters', 'databases', 'buckets', 'topics', 'secrets', 'artifact_repos',
+    'artifact_packages', 'artifact_versions', 'service_accounts', 'sa_policy', 'wif_pools', 'wif_providers', 'logs', 'errors',
+    'audit_logs', 'http_logs', 'log_summary', 'metrics', 'metric_presets', 'slos', 'uptime', 'alerts', 'traces', 'trace',
     'slow_traces', 'error_traces', 'traffic', 'backends', 'url_maps', 'armor_policies', 'ingress', 'privacy_audit', 'eu_residency',
     'public_exposure', 'encryption_audit', 'audit_logs_check', 'vpc_sc', 'availability_audit', 'ha_findings', 'health', 'investigate', 'redact']
 
-__docs__ = {'Core': ['solvegcp.client', 'solvegcp.models', 'solvegcp.redact'], 'Discovery & Inventory': ['solvegcp.projects', 'solvegcp.resources'],
+__docs__ = {'Core': ['solvegcp.client', 'solvegcp.models', 'solvegcp.redact'],
+    'Discovery & Platform': ['solvegcp.projects', 'solvegcp.resources', 'solvegcp.artifacts', 'solvegcp.iam'],
     'Observability': ['solvegcp.logs', 'solvegcp.monitoring', 'solvegcp.traces', 'solvegcp.traffic'],
     'Datenschutz & Availability': ['solvegcp.privacy', 'solvegcp.availability', 'solvegcp.guidance']}
 
 try:
     from pyskills import allow
-    allow(GcpApi, init, client, projects, products, resources, assets, services, clusters, databases, buckets, topics, logs, errors,
-        audit_logs, http_logs, log_summary, metrics, metric_presets, slos, uptime, alerts, traces, trace, slow_traces, error_traces,
-        traffic, backends, url_maps, armor_policies, ingress, privacy_audit, eu_residency, public_exposure, encryption_audit,
-        audit_logs_check, vpc_sc, availability_audit, ha_findings, health, investigate, redact)
+    allow(GcpApi, init, client, projects, products, enabled_services, billing_accounts, project_billing, resources, assets,
+        services, clusters, databases, buckets, topics, secrets, artifact_repos, artifact_packages, artifact_versions,
+        service_accounts, sa_policy, wif_pools, wif_providers, logs, errors, audit_logs, http_logs, log_summary, metrics,
+        metric_presets, slos, uptime, alerts, traces, trace, slow_traces, error_traces, traffic, backends, url_maps,
+        armor_policies, ingress, privacy_audit, eu_residency, public_exposure, encryption_audit, audit_logs_check, vpc_sc,
+        availability_audit, ha_findings, health, investigate, redact)
 except ImportError: pass

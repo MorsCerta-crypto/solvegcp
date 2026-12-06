@@ -5,10 +5,11 @@
 from collections import defaultdict
 from .models import Project, ProductSummary, ResultList
 
-__all__ = ['list_projects', 'get_project', 'iam_policy', 'enabled_services', 'discover_products', 'GROUP_OPS']
+__all__ = ['list_projects', 'get_project', 'iam_policy', 'enabled_services', 'discover_products', 'billing_accounts', 'project_billing', 'GROUP_OPS']
 
 _CRM_BASE = 'https://cloudresourcemanager.googleapis.com/v3'
 _SU_BASE = 'https://serviceusage.googleapis.com/v1'
+_BILL_BASE = 'https://cloudbilling.googleapis.com/v1'
 
 def _to_project(raw: dict) -> Project:
     pid = raw.get('projectId') or (raw.get('name', '').split('/')[-1])
@@ -65,4 +66,25 @@ async def discover_products(api, projects=None) -> ResultList:
         ('Namespaces', lambda r: ', '.join(r.namespaces) or '-'), ('Regions', lambda r: ', '.join(r.regions))]
     return ResultList(rows, cols=cols, title='Discovered SaaS Products (by Labels / Namespaces)', warnings=assets._warnings)
 
-GROUP_OPS = dict(list=list_projects, get=get_project, iam_policy=iam_policy, enabled_services=enabled_services, products=discover_products)
+async def billing_accounts(api, open_only: bool = False, max_items: int = 100) -> ResultList:
+    "List accessible Cloud Billing accounts."
+    raws = await api.paginate('GET', f'{_BILL_BASE}/billingAccounts', 'billingAccounts', max_items=max_items)
+    rows = [dict(account_id=r.get('name', '').split('/')[-1], display_name=r.get('displayName', ''),
+        open=bool(r.get('open')), currency=r.get('currencyCode', ''), master=r.get('masterBillingAccount', ''))
+        for r in raws if not open_only or r.get('open')]
+    cols = [('Account ID', 'account_id'), ('Display Name', 'display_name'), ('Open', 'open'), ('Currency', 'currency')]
+    return ResultList(rows, cols=cols, title='Cloud Billing Accounts')
+
+async def project_billing(api, projects=None) -> ResultList:
+    "Inspect Cloud Billing linkage and enabled state per project."
+    async def _one(pid):
+        r = await api.get(f'{_BILL_BASE}/projects/{pid}/billingInfo', allow_404=True)
+        if not r: return []
+        return [dict(project=pid, billing_enabled=bool(r.get('billingEnabled')),
+            billing_account=(r.get('billingAccountName') or '').split('/')[-1] or '-')]
+    items, warns = await api.fanout(projects, _one)
+    cols = [('Project', 'project'), ('Billing Enabled', 'billing_enabled'), ('Billing Account', 'billing_account')]
+    return ResultList(items, cols=cols, title='Project Billing Info', warnings=warns)
+
+GROUP_OPS = dict(list=list_projects, get=get_project, iam_policy=iam_policy, enabled_services=enabled_services,
+    products=discover_products, billing_accounts=billing_accounts, billing=project_billing)
