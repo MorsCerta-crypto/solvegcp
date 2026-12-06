@@ -17,7 +17,7 @@ ALIASES = dict(projects='projects.list', products='projects.products', resources
     slow_traces='traces.slow', error_traces='traces.errors', traffic='traffic.summary', backends='traffic.backends', armor='traffic.armor',
     ingress='traffic.ingress', privacy='privacy.audit', eu_residency='privacy.eu_residency', public_exposure='privacy.public_exposure',
     encryption='privacy.encryption', availability='availability.audit', ha='availability.ha', health='availability.health',
-    investigate='availability.investigate', billing_accounts='projects.billing_accounts', billing='projects.billing',
+    investigate='availability.investigate', billing_accounts='projects.billing_accounts', billing='projects.billing', budgets='projects.budgets', quotas='projects.quotas',
     secrets='resources.secrets', artifacts='artifacts.repos', packages='artifacts.packages', versions='artifacts.versions',
     service_accounts='iam.service_accounts', sa_policy='iam.sa_policy', wif_pools='iam.wif_pools', wif_providers='iam.wif_providers')
 

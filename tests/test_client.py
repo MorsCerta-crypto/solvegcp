@@ -64,4 +64,7 @@ async def test_platform_ops_artifacts_iam_billing_secrets(gcp):
     secs = await gcp.resources.secrets()
     assert accts[0]['open'] is True and bill[0]['billing_enabled'] is True
     assert secs[0].name == 'billing-dsn' and secs[0].location == 'europe-west3' and bool(secs[0].kms_key)
+    budgs, qts = await gcp.projects.budgets(), await gcp.projects.quotas()
+    assert budgs[0]['amount'] == '50 EUR' and budgs[0]['pubsub_topic'] == 'billing-alerts'
+    assert qts[0]['service'] == 'aiplatform.googleapis.com' and qts[0]['granted'] == '60'
     await gcp.aclose()

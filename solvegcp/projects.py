@@ -5,11 +5,13 @@
 from collections import defaultdict
 from .models import Project, ProductSummary, ResultList
 
-__all__ = ['list_projects', 'get_project', 'iam_policy', 'enabled_services', 'discover_products', 'billing_accounts', 'project_billing', 'GROUP_OPS']
+__all__ = ['list_projects', 'get_project', 'iam_policy', 'enabled_services', 'discover_products', 'billing_accounts', 'project_billing', 'billing_budgets', 'quota_preferences', 'GROUP_OPS']
 
 _CRM_BASE = 'https://cloudresourcemanager.googleapis.com/v3'
 _SU_BASE = 'https://serviceusage.googleapis.com/v1'
 _BILL_BASE = 'https://cloudbilling.googleapis.com/v1'
+_BUDGET_BASE = 'https://billingbudgets.googleapis.com/v1'
+_QUOTA_BASE = 'https://cloudquotas.googleapis.com/v1'
 
 def _to_project(raw: dict) -> Project:
     pid = raw.get('projectId') or (raw.get('name', '').split('/')[-1])
@@ -86,5 +88,35 @@ async def project_billing(api, projects=None) -> ResultList:
     cols = [('Project', 'project'), ('Billing Enabled', 'billing_enabled'), ('Billing Account', 'billing_account')]
     return ResultList(items, cols=cols, title='Project Billing Info', warnings=warns)
 
-GROUP_OPS = dict(list=list_projects, get=get_project, iam_policy=iam_policy, enabled_services=enabled_services,
-    products=discover_products, billing_accounts=billing_accounts, billing=project_billing)
+async def billing_budgets(api, billing_account: str = None, max_items: int = 100) -> ResultList:
+    "List Cloud Billing budgets, thresholds, and Pub/Sub alert topics (auto-discovers open accounts)."
+    accts = [billing_account] if billing_account else [a['account_id'] for a in await billing_accounts(api, open_only=True)]
+    rows = []
+    for acct in accts:
+        raws = await api.paginate('GET', f'{_BUDGET_BASE}/billingAccounts/{acct}/budgets', 'budgets', max_items=max_items, allow_404=True)
+        for r in raws:
+            amt = (r.get('amount') or {}).get('specifiedAmount') or {}
+            ths = ', '.join(f"{int(round(t.get('thresholdPercent', 0) * 100))}% ({t.get('spendBasis', 'CURRENT_SPEND')})"
+                for t in r.get('thresholdRules') or [])
+            topic = ((r.get('notificationsRule') or {}).get('pubsubTopic') or '').split('/')[-1] or '-'
+            rows.append(dict(name=r.get('displayName', ''), billing_account=acct,
+                amount=f"{amt.get('units', '?')} {amt.get('currencyCode', '')}".strip(),
+                period=(r.get('budgetFilter') or {}).get('calendarPeriod', 'MONTH'), thresholds=ths or '-', pubsub_topic=topic))
+    cols = [('Budget', 'name'), ('Account', 'billing_account'), ('Limit', 'amount'), ('Period', 'period'),
+        ('Thresholds', 'thresholds'), ('Pub/Sub', 'pubsub_topic')]
+    return ResultList(rows, cols=cols, title='Cloud Billing Budgets')
+
+async def quota_preferences(api, projects=None, max_items: int = 200) -> ResultList:
+    "List configured Cloud Quotas caps/overrides across projects."
+    async def _one(pid):
+        raws = await api.paginate('GET', f'{_QUOTA_BASE}/projects/{pid}/locations/global/quotaPreferences',
+            'quotaPreferences', max_items=max_items, allow_404=True)
+        return [dict(project=pid, service=r.get('service', ''), quota_id=r.get('quotaId', ''),
+            preferred=(r.get('quotaConfig') or {}).get('preferredValue', ''),
+            granted=(r.get('quotaConfig') or {}).get('grantedValue', ''), dimensions=r.get('dimensions') or {}) for r in raws]
+    items, warns = await api.fanout(projects, _one)
+    cols = [('Project', 'project'), ('Service', 'service'), ('Quota ID', 'quota_id'), ('Preferred', 'preferred'), ('Granted', 'granted')]
+    return ResultList(items, cols=cols, title='Cloud Quota Overrides', warnings=warns)
+
+GROUP_OPS = dict(list=list_projects, get=get_project, iam_policy=iam_policy, enabled_services=enabled_services, products=discover_products,
+    billing_accounts=billing_accounts, billing=project_billing, budgets=billing_budgets, quotas=quota_preferences)
