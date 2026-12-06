@@ -13,7 +13,7 @@ from . import monitoring as _monitoring, traces as _traces, traffic as _traffic
 from . import privacy as _privacy, availability as _availability
 from . import artifacts as _artifacts, iam as _iam
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     'GcpApi', 'GcpError', 'ReadOnlyViolation', 'Redactor', 'redact', 'EU_REGIONS', 'init', 'client',
