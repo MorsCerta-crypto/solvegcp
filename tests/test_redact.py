@@ -41,6 +41,12 @@ def test_redact_preserves_localhost_and_non_luhn_numbers():
     assert '127.0.0.1' in out
     assert '1234567890123456' in out
 
+def test_redact_preserves_gcp_service_account_emails():
+    sa = 'ci-reader@plat-prod.iam.gserviceaccount.com'
+    out = redact(dict(email=sa, user_email='alice@example.com', member=f'serviceAccount:{sa}'))
+    assert out['email'] == sa and out['member'] == f'serviceAccount:{sa}'
+    assert out['user_email'] == '[REDACTED:USER_EMAIL]'
+
 def test_read_only_guard_allows_only_safe_requests():
     assert_read_only('GET', 'https://run.googleapis.com/v2/projects/p/locations/-/services')
     assert_read_only('POST', 'https://logging.googleapis.com/v2/entries:list')

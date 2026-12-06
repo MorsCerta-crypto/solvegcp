@@ -47,3 +47,21 @@ def test_auth_refreshes_with_httpx_and_picks_up_quota_project(monkeypatch):
     hdrs = GcpAuth().headers()
     assert isinstance(fake.req, _HttpxRequest)
     assert hdrs['Authorization'] == 'Bearer refreshed-tok' and hdrs['x-goog-user-project'] == 'ease-artifacts'
+
+async def test_platform_ops_artifacts_iam_billing_secrets(gcp):
+    repos = await gcp.artifacts.repos()
+    assert len(repos) == 1 and repos[0].name == 'py-repo' and repos[0].format == 'PYTHON'
+    pkgs = await gcp.artifacts.packages('plat-prod', 'py-repo')
+    vers = await gcp.artifacts.versions('plat-prod', 'py-repo', 'demo-pkg')
+    assert [p.name for p in pkgs] == ['demo-pkg'] and [v.name for v in vers] == ['1.0.0']
+    sas = await gcp.iam.service_accounts()
+    pol = await gcp.iam.sa_policy('plat-prod', sas[0].email)
+    pools = await gcp.iam.wif_pools()
+    provs = await gcp.iam.wif_providers('plat-prod', 'gh')
+    assert sas[0].email == 'ci-reader@plat-prod.iam.gserviceaccount.com' and pol[0]['role'] == 'roles/iam.workloadIdentityUser'
+    assert pools[0].name == 'gh' and provs[0].name == 'gha'
+    accts, bill = await gcp.projects.billing_accounts(), await gcp.projects.billing()
+    secs = await gcp.resources.secrets()
+    assert accts[0]['open'] is True and bill[0]['billing_enabled'] is True
+    assert secs[0].name == 'billing-dsn' and secs[0].location == 'europe-west3' and bool(secs[0].kms_key)
+    await gcp.aclose()

@@ -124,6 +124,31 @@ def mock_gcp():
             dict(name='eu-waf', type='CLOUD_ARMOR', rules=[dict(priority=100), dict(priority=2147483647)],
                 adaptiveProtectionConfig=dict(layer7DdosDefenseConfig=dict(enable=True)))]))
 
+        _get('https://artifactregistry.googleapis.com/v1/projects/plat-prod/locations', dict(locations=[dict(locationId='europe-west3')]))
+        _get('https://artifactregistry.googleapis.com/v1/projects/plat-prod/locations/europe-west3/repositories', dict(repositories=[
+            dict(name='projects/plat-prod/locations/europe-west3/repositories/py-repo', format='PYTHON', mode='STANDARD_REPOSITORY',
+                sizeBytes='2097152', registryUri='europe-west3-python.pkg.dev/plat-prod/py-repo')]))
+        _get('https://artifactregistry.googleapis.com/v1/projects/plat-prod/locations/europe-west3/repositories/py-repo/packages',
+            dict(packages=[dict(name='projects/plat-prod/locations/europe-west3/repositories/py-repo/packages/demo-pkg', updateTime='2026-12-01T00:00:00Z')]))
+        _get('https://artifactregistry.googleapis.com/v1/projects/plat-prod/locations/europe-west3/repositories/py-repo/packages/demo-pkg/versions',
+            dict(versions=[dict(name='projects/plat-prod/locations/europe-west3/repositories/py-repo/packages/demo-pkg/versions/1.0.0', updateTime='2026-12-01T00:00:00Z')]))
+        _get('https://iam.googleapis.com/v1/projects/plat-prod/serviceAccounts', dict(accounts=[
+            dict(email='ci-reader@plat-prod.iam.gserviceaccount.com', displayName='CI Reader', disabled=False)]))
+        _post('https://iam.googleapis.com/v1/projects/plat-prod/serviceAccounts/ci-reader@plat-prod.iam.gserviceaccount.com:getIamPolicy',
+            dict(bindings=[dict(role='roles/iam.workloadIdentityUser', members=['principalSet://iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/gh/attribute.repository_owner/demo'])]))
+        _get('https://iam.googleapis.com/v1/projects/plat-prod/locations/global/workloadIdentityPools', dict(workloadIdentityPools=[
+            dict(name='projects/1/locations/global/workloadIdentityPools/gh', displayName='GitHub', state='ACTIVE', disabled=False)]))
+        _get('https://iam.googleapis.com/v1/projects/plat-prod/locations/global/workloadIdentityPools/gh/providers', dict(workloadIdentityPoolProviders=[
+            dict(name='projects/1/locations/global/workloadIdentityPools/gh/providers/gha', state='ACTIVE',
+                oidc=dict(issuerUri='https://token.actions.githubusercontent.com'), attributeCondition="assertion.repository_owner == 'demo'")]))
+        _get('https://cloudbilling.googleapis.com/v1/billingAccounts', dict(billingAccounts=[
+            dict(name='billingAccounts/000000-000000-000000', displayName='Demo Billing', open=True, currencyCode='EUR')]))
+        _get('https://cloudbilling.googleapis.com/v1/projects/plat-prod/billingInfo',
+            dict(projectId='plat-prod', billingEnabled=True, billingAccountName='billingAccounts/000000-000000-000000'))
+        _get('https://secretmanager.googleapis.com/v1/projects/plat-prod/secrets', dict(secrets=[
+            dict(name='projects/plat-prod/secrets/billing-dsn', labels=dict(product='billing'),
+                replication=dict(userManaged=dict(replicas=[dict(location='europe-west3', customerManagedEncryption=dict(kmsKeyName='k/1'))])))]))
+
         yield router
 
 @pytest.fixture

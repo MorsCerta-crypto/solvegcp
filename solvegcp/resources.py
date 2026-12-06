@@ -6,7 +6,7 @@ from .models import Resource, ResultList
 
 __all__ = [
     'search_assets', 'cloud_run_services', 'gke_clusters', 'cloud_sql_instances',
-    'gcs_buckets', 'pubsub_topics', 'all_resources', 'GROUP_OPS']
+    'gcs_buckets', 'pubsub_topics', 'secret_metadata', 'all_resources', 'GROUP_OPS']
 
 _ASSET_BASE = 'https://cloudasset.googleapis.com/v1'
 _RUN_BASE = 'https://run.googleapis.com/v2'
@@ -14,6 +14,7 @@ _GKE_BASE = 'https://container.googleapis.com/v1'
 _SQL_BASE = 'https://sqladmin.googleapis.com/v1'
 _GCS_BASE = 'https://storage.googleapis.com/storage/v1'
 _PS_BASE = 'https://pubsub.googleapis.com/v1'
+_SM_BASE = 'https://secretmanager.googleapis.com/v1'
 
 _RES_COLS = [('Kind', 'kind'), ('Name', 'name'), ('Project', 'project'), ('Location', 'location'),
     ('Product', lambda r: r.get('product') or '-'), ('State', 'state')]
@@ -185,5 +186,28 @@ async def all_resources(api, projects=None, product: str = None) -> ResultList:
         warns.extend(r._warnings)
     return ResultList(items, cols=_RES_COLS, title='All Platform Resources', warnings=warns, redacted=api.redactor.count)
 
+async def secret_metadata(api, projects=None, product: str = None, max_items: int = 200) -> ResultList:
+    "List Secret Manager secret metadata (replication regions, CMEK, labels; never secret payloads)."
+    prod = None if product == '' else api.resolve_product(product)
+    async def _one(pid):
+        raws = await api.paginate('GET', f'{_SM_BASE}/projects/{pid}/secrets', 'secrets', max_items=max_items, allow_404=True)
+        out = []
+        for r in raws:
+            name, lbls = r.get('name', '').split('/')[-1], r.get('labels') or {}
+            if prod and not api.matches_product(lbls, name=name, product=prod): continue
+            repl = r.get('replication') or {}
+            um = (repl.get('userManaged') or {}).get('replicas') or []
+            locs = [x.get('location', '') for x in um if x.get('location')]
+            kms = next(((x.get('customerManagedEncryption') or {}).get('kmsKeyName', '') for x in um if x.get('customerManagedEncryption')),
+                ((repl.get('automatic') or {}).get('customerManagedEncryption') or {}).get('kmsKeyName', ''))
+            out.append(Resource(kind='Secret', name=name, full_name=r.get('name', ''), project=pid,
+                location=','.join(locs) if locs else 'automatic', replication='user_managed' if um else 'automatic',
+                labels=lbls, product=api.extract_product(lbls, '', name), kms_key=kms, state='ACTIVE', raw=r))
+        return out
+    items, warns = await api.fanout(projects, _one)
+    cols = [('Secret', 'name'), ('Project', 'project'), ('Replication', 'replication'), ('Locations', 'location'),
+        ('Product', lambda r: r.get('product') or '-'), ('CMEK', lambda r: bool(r.kms_key))]
+    return ResultList(items, cols=cols, title='Secret Manager Metadata (No Payloads)', warnings=warns)
+
 GROUP_OPS = dict(assets=search_assets, run=cloud_run_services, gke=gke_clusters, sql=cloud_sql_instances, buckets=gcs_buckets,
-    pubsub=pubsub_topics, all=all_resources)
+    pubsub=pubsub_topics, secrets=secret_metadata, all=all_resources)

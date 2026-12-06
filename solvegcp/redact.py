@@ -27,6 +27,8 @@ _IP_PATTERNS = [('IPV4', re.compile(r'\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.
 
 _SAFE_IPS = frozenset({'127.0.0.1', '0.0.0.0', '::1'})
 
+def _is_gcp_sa(val) -> bool: return isinstance(val, str) and val.lower().endswith('.gserviceaccount.com')
+
 def _luhn_ok(val: str) -> bool:
     "Check Luhn checksum to avoid false-positive card redactions on timestamps or GCP IDs."
     digits = [int(c) for c in val if c.isdigit()]
@@ -57,6 +59,7 @@ class Redactor:
         def _repl(m):
             if tag == 'CARD' and not _luhn_ok(m.group(0)): return m.group(0)
             if tag in ('IPV4', 'IPV6') and m.group(0) in _SAFE_IPS: return m.group(0)
+            if tag == 'EMAIL' and _is_gcp_sa(m.group(0)): return m.group(0)
             self.count += 1
             if tag == 'BEARER': return f'{m.group(1)}[REDACTED:TOKEN]'
             if tag == 'SECRET_PARAM': return f'{m.group(1)}[REDACTED]'
@@ -73,6 +76,7 @@ class Redactor:
         if not self.enabled or obj is None: return obj
         if key and key.lower().replace('-', '_') in self._keys:
             if isinstance(obj, str) and obj.startswith('[REDACTED'): return obj
+            if key.lower() == 'email' and _is_gcp_sa(obj): return obj
             if obj not in ('', None):
                 self.count += 1
                 return f'[REDACTED:{key.upper()}]'
