@@ -43,6 +43,7 @@ include = ["solvegcp*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+addopts = "-p asyncio"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
