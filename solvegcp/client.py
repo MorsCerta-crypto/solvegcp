@@ -225,7 +225,7 @@ class GcpApi:
             if not tok or not batch: break
         return L(out[:max_items])
 
-    async def fanout(self, projects, fn) -> tuple[L, list[str]]:
+    async def fanout(self, projects, fn) -> tuple[L, list]:
         "Run an async per-project query in parallel across shared projects, capturing non-fatal warnings."
         projs = self.resolve_projects(projects)
         if not projs: projs = L([p.project_id for p in await self._discover_project_ids()])

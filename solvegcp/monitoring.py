@@ -25,6 +25,24 @@ def _point_val(pt: dict) -> float | None:
     if 'distributionValue' in v: return float((v['distributionValue'] or {}).get('mean', 0.0))
     return None
 
+
+def _series_rows(api, raws, pid, mtype, prod, ns):
+    out = []
+    for ts in raws:
+        ml = (ts.get('metric') or {}).get('labels') or {}
+        rl = (ts.get('resource') or {}).get('labels') or {}
+        ul = ((ts.get('metadata') or {}).get('userLabels')) or {}
+        merged = {**rl, **ml, **ul}
+        svc = rl.get('service_name') or rl.get('backend_target_name') or rl.get('database_id') or rl.get('container_name', '')
+        r_ns = rl.get('namespace_name', '')
+        if prod and not api.matches_product(merged, name=svc, namespace=r_ns, product=prod): continue
+        if not prod and ns and r_ns and r_ns != ns: continue
+        vals = [v for p in (ts.get('points') or []) if (v := _point_val(p)) is not None]
+        out.append(TimeSeries(metric=mtype, project=pid, resource_type=(ts.get('resource') or {}).get('type', ''), service=svc,
+            namespace=r_ns, product=api.extract_product(merged, r_ns, svc), labels=merged, latest=round(vals[0], 4) if vals else None,
+            avg=round(sum(vals) / len(vals), 4) if vals else None, max=round(max(vals), 4) if vals else None, points=len(vals), raw=ts))
+    return out
+
 async def time_series(api, metric: str, projects=None, product: str = None, namespace: str = None, extra_filter: str = None,
     hours: float = 1.0, align_seconds: int = 60, aligner: str = 'ALIGN_MEAN', max_series: int = 100) -> ResultList:
     "Query Cloud Monitoring time series by metric type or preset name (e.g. 'run_requests', 'lb_requests')."
@@ -39,21 +57,7 @@ async def time_series(api, metric: str, projects=None, product: str = None, name
             'aggregation.alignmentPeriod': f'{align_seconds}s', 'aggregation.perSeriesAligner': aligner}
         raws = await api.paginate('GET', f'{_MON_BASE}/projects/{pid}/timeSeries', 'timeSeries',
             params=params, max_items=max_series)
-        out = []
-        for ts in raws:
-            ml = (ts.get('metric') or {}).get('labels') or {}
-            rl = (ts.get('resource') or {}).get('labels') or {}
-            ul = ((ts.get('metadata') or {}).get('userLabels')) or {}
-            merged = {**rl, **ml, **ul}
-            svc = rl.get('service_name') or rl.get('backend_target_name') or rl.get('database_id') or rl.get('container_name', '')
-            r_ns = rl.get('namespace_name', '')
-            if prod and not api.matches_product(merged, name=svc, namespace=r_ns, product=prod): continue
-            if not prod and ns and r_ns and r_ns != ns: continue
-            vals = [v for p in (ts.get('points') or []) if (v := _point_val(p)) is not None]
-            out.append(TimeSeries(metric=mtype, project=pid, resource_type=(ts.get('resource') or {}).get('type', ''), service=svc,
-                namespace=r_ns, product=api.extract_product(merged, r_ns, svc), labels=merged, latest=round(vals[0], 4) if vals else None,
-                avg=round(sum(vals) / len(vals), 4) if vals else None, max=round(max(vals), 4) if vals else None, points=len(vals), raw=ts))
-        return out
+        return _series_rows(api, raws, pid, mtype, prod, ns)
     items, warns = await api.fanout(projects, _one)
     cols = [('Project', 'project'), ('Product', lambda r: r.get('product') or '-'),
         ('Service', 'service'), ('Latest', 'latest'), ('Avg', 'avg'), ('Max', 'max'), ('Points', 'points')]
